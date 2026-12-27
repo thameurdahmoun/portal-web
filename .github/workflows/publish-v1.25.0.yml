@@ -1,0 +1,35 @@
+# Temporary publish workflow for portal-web v1.25.0 (Android app).
+# Chunk links are expiring Muse temp storage (2026-12-29).
+# No embedded token: uses
+# github.token. Prerequisite: draft release v1.25.0 already
+# created in thameurdahmoun/portal-web with RELEASE_NOTES.md.
+# Afterwards delete this workflow file and the older v1.24.0
+# release/tag so only the newest remains.
+name: Publish portal-web v1.25.0 (temporary)
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-v1.25.0.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download chunks and reassemble
+        run: |
+          set -euo pipefail
+          mkdir -p parts out
+          curl -fL -o parts/portal-web-v1.25.0.apk.part00 "https://muse.ai/files/1527866843739452/2267827940814886/wrrk3gp8x8lznt2bnhr9t0r4/portal-web-v1.25.0.apk.part00"
+          curl -fL -o parts/portal-web-v1.25.0.apk.part01 "https://muse.ai/files/1527866843739452/1635266478619084/xf50t2ly7w3d00ty7bmdfqbq/portal-web-v1.25.0.apk.part01"
+          cat parts/portal-web-v1.25.0.apk.part00 parts/portal-web-v1.25.0.apk.part01 > out/portal-web.apk
+          echo "aed8f4e0411d51f81cddb3a931313abab8f4509f082f898fa5dd6dd0082e2be2  out/portal-web.apk" | sha256sum -c -
+          ls -la out
+      - name: Upload to release v1.25.0 and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v1.25.0 out/portal-web.apk --clobber --repo thameurdahmoun/portal-web
+          gh release edit v1.25.0 --draft=false --latest --repo thameurdahmoun/portal-web
