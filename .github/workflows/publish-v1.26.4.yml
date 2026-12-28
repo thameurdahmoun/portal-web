@@ -1,0 +1,36 @@
+name: Publish portal-web v1.26.4 (temporary)
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-v1.26.4.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download chunks and reassemble
+        run: |
+          set -euo pipefail
+          mkdir -p parts out
+          # Chunks uploaded to Muse temporary storage
+          # (links expire 2026-12-30 ~21:04 UTC). No token
+          # in this file.
+          curl -fL -o parts/portal-web.apk.part00 "https://muse.ai/files/1527866843739452/1185770860498032/5887uyn9ju42xaagouaypnyw/portal-web.apk.part00"
+          curl -fL -o parts/portal-web.apk.part01 "https://muse.ai/files/1527866843739452/1205046718865676/gqy7u192d8bf0r8zjp6y91wg/portal-web.apk.part01"
+          cat parts/portal-web.apk.part00 parts/portal-web.apk.part01 > out/portal-web.apk
+          echo "28ed583377904fe8b6e7be538fc22ac58695f1c9bc47cdb2a35f97ec970aa516  out/portal-web.apk" | sha256sum -c -
+          ls -la out
+      - name: Upload to release v1.26.4 and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Draft release v1.26.4 (id 501473316) already exists
+          # in thameurdahmoun/portal-web; this step uploads the
+          # APK and publishes it as Latest. Afterwards delete
+          # this workflow file and the older release/tag so
+          # only the newest remains.
+          gh release upload v1.26.4 out/portal-web.apk --clobber --repo thameurdahmoun/portal-web
+          gh release edit v1.26.4 --draft=false --latest --repo thameurdahmoun/portal-web
