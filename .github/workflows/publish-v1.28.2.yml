@@ -1,0 +1,23 @@
+name: Publish v1.28.2
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-v1.28.2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -euo pipefail
+          mkdir -p out
+          curl -fL "https://muse.ai/files/1527866843739452/1837944127434273/xi1grzmtfggqmdthb77fb8cz/portal-web-v1.28.2.apk.part00" -o part00
+          curl -fL "https://muse.ai/files/1527866843739452/1062480152779462/j1hvqtfm2mgi3ky7mub1od1k/portal-web-v1.28.2.apk.part01" -o part01
+          cat part00 part01 > out/portal-web-v1.28.2.apk
+          echo "75e47316f6d15191df4df47d7f5646f2a75c9970d0cd79cc3a37b4dfdecb04ea  out/portal-web-v1.28.2.apk" | sha256sum -c -
+          gh release upload v1.28.2 out/portal-web-v1.28.2.apk --clobber --repo thameurdahmoun/portal-web
+          gh release edit v1.28.2 --draft=false --latest --repo thameurdahmoun/portal-web
