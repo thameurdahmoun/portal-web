@@ -1,0 +1,25 @@
+name: publish-v1.28.4
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download assemble verify upload publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -fL "https://muse.ai/files/1527866843739452/1158417180137890/lu4wvqz1ljleqcxg81qfh8j6/portal-web-v1.28.4.apk.part00" -o p00
+          curl -fL "https://muse.ai/files/1527866843739452/1865888364337628/dwf9z1eakbwe0dh05h3b63es/portal-web-v1.28.4.apk.part01" -o p01
+          cat p00 p01 > portal-web-v1.28.4.apk
+          echo "7472b2b83be163fcbcd69cb6da26e71f59f3305de775b6a712749fba4df0ed49  portal-web-v1.28.4.apk" | sha256sum -c -
+          ls -l portal-web-v1.28.4.apk
+          ID=$(gh api repos/thameurdahmoun/portal-web/releases --paginate --jq '.[] | select(.tag_name=="v1.28.4") | .id' | head -n 1)
+          echo "release id=$ID"
+          test -n "$ID"
+          for AID in $(gh api "repos/thameurdahmoun/portal-web/releases/$ID/assets" --jq '.[] | select(.name=="portal-web-v1.28.4.apk") | .id'); do gh api --method DELETE "repos/thameurdahmoun/portal-web/releases/assets/$AID"; done
+          gh api --method POST -H "Content-Type: application/vnd.android.package-archive" --input portal-web-v1.28.4.apk "https://uploads.github.com/repos/thameurdahmoun/portal-web/releases/$ID/assets?name=portal-web-v1.28.4.apk"
+          gh api --method PATCH "repos/thameurdahmoun/portal-web/releases/$ID" -F draft=false -f make_latest=true --jq '{tag_name,draft,html_url,assets:[.assets[]|{name,size,state,digest}]}'
